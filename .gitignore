@@ -3,3 +3,15 @@
 .DS_Store
 sanction-screening/reports/*.md
 !sanction-screening/reports/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Docker
+pgdata/
