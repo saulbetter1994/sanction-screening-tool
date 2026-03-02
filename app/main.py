@@ -6,13 +6,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import auth, screening
-from app.core.database import engine
+from app.core.database import get_engine
 from app.models.base import Base
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Create tables on startup (use Alembic in production)
+    engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
@@ -44,3 +45,20 @@ app.include_router(auth.router, prefix="/api/v1")
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/health/detailed")
+async def health_detailed():
+    """Detailed health check including external service status."""
+    from app.services.opensanctions import OpenSanctionsClient
+
+    os_client = OpenSanctionsClient()
+    os_healthy = await os_client.health()
+
+    return {
+        "status": "ok" if os_healthy else "degraded",
+        "services": {
+            "api": "ok",
+            "opensanctions": "ok" if os_healthy else "unreachable",
+        },
+    }
