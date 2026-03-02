@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.entity import EntityInput
 
@@ -32,6 +32,17 @@ class BatchScreeningRequest(BaseModel):
         ..., min_length=1, max_length=500
     )
     webhook_url: str | None = Field(None, description="URL to POST results when complete")
+
+    @field_validator("webhook_url")
+    @classmethod
+    def validate_webhook_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        if not v.startswith(("https://", "http://")):
+            raise ValueError("webhook_url must start with https:// or http://")
+        if len(v) > 2048:
+            raise ValueError("webhook_url must be 2048 characters or fewer")
+        return v
 
 
 # --- Responses ---
@@ -105,3 +116,32 @@ class UsageResponse(BaseModel):
     credits_remaining: int
     total_input_tokens: int
     total_output_tokens: int
+
+
+# --- Webhook ---
+
+
+class WebhookScreeningResult(BaseModel):
+    """Individual screening result within a webhook payload."""
+
+    id: uuid.UUID
+    entity_name: str
+    entity_type: str
+    status: str
+    classification: str | None = None
+    risk_level: str | None = None
+    decision: str | None = None
+    l1_score: float | None = None
+    error_message: str | None = None
+
+
+class WebhookPayload(BaseModel):
+    """Payload POSTed to webhook_url when a batch completes."""
+
+    event: str = "batch.completed"
+    batch_id: uuid.UUID
+    total: int
+    completed: int
+    failed: int
+    screenings: list[WebhookScreeningResult]
+    completed_at: datetime

@@ -23,6 +23,9 @@ class ScreeningRequest(Base, UUIDMixin, TimestampMixin):
     status: Mapped[str] = mapped_column(
         String(20), default="pending", index=True
     )  # pending/processing/completed/failed
+    webhook_url: Mapped[Optional[str]] = mapped_column(
+        String(2048), nullable=True
+    )
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -64,3 +67,26 @@ class ScreeningResult(Base, UUIDMixin, TimestampMixin):
     report_markdown: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     request = relationship("ScreeningRequest", back_populates="result")
+
+
+class WebhookDelivery(Base, UUIDMixin, TimestampMixin):
+    """Tracks webhook delivery attempts for batch completions."""
+
+    __tablename__ = "webhook_deliveries"
+
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id"), index=True
+    )
+    url: Mapped[str] = mapped_column(String(2048))
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending"
+    )  # pending/delivered/failed
+    attempts: Mapped[int] = mapped_column(default=0)
+    last_attempt_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    response_status_code: Mapped[Optional[int]] = mapped_column(nullable=True)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

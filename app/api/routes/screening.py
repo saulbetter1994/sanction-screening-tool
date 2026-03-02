@@ -82,6 +82,7 @@ async def create_batch_screening(
             entity_type=item.entity_type.value,
             entity_data=item.entity.model_dump(exclude_none=True),
             status="pending",
+            webhook_url=body.webhook_url,
         )
         db.add(req)
         await db.flush()
